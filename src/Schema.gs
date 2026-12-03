@@ -13,18 +13,10 @@ function onOpen() {
     .createMenu('Security Ops')
     .addItem('Open Control Panel', 'openAdminSidebar')
     .addSeparator()
-    .addItem('Initialize / Reset Sheet Foundation', 'runInitializeSpreadsheetUI')
-    .addItem('Repair Missing Tabs & Config', 'runRepairSpreadsheetUI')
-    .addItem('Validate Schema & Config', 'runValidateSchemaUI')
-    .addSeparator()
-    .addItem('Send All Pending Updates (Manual)', 'runManualDispatchUI')
-    .addItem('Enqueue Instant Digest', 'runEnqueueInstantUI')
-    .addItem('Enqueue Monthly Digest', 'runEnqueueMonthlyUI')
-    .addItem('Process Email Queue', 'runProcessEmailQueueUI')
-    .addItem('Run Retry Sweeper', 'runRetrySweeperUI')
-    .addSeparator()
     .addItem('Install / Refresh Automated Triggers', 'runInstallTriggersUI')
     .addItem('View Installed Triggers', 'runViewTriggersUI')
+    .addSeparator()
+    .addItem('Initialize / Reset Sheet Foundation', 'runInitializeSpreadsheetUI')
     .addToUi();
 }
 
@@ -300,101 +292,6 @@ function runInitializeSpreadsheetUI() {
     'Config keys initialized: ' + result.configAdded.join(', ') + '\n' +
     'Schema valid: ' + result.validation.valid;
   ui.alert('Security Ops — Initialize', msg, ui.ButtonSet.OK);
-}
-
-/**
- * UI wrapper for non-destructive repair from the Security Ops menu.
- */
-function runRepairSpreadsheetUI() {
-  var result = repairSpreadsheetSchema();
-  var msg = 'Repair complete (existing rows preserved).\n' +
-    'Config keys added: ' + (result.configAdded.length ? result.configAdded.join(', ') : 'none') + '\n' +
-    'Schema valid: ' + result.validation.valid;
-  SpreadsheetApp.getUi().alert('Security Ops — Repair', msg, SpreadsheetApp.getUi().ButtonSet.OK);
-}
-
-/**
- * UI wrapper for validating schema & config from the Security Ops menu.
- */
-function runValidateSchemaUI() {
-  var result = validateSpreadsheetSchema();
-  var lines = [
-    'Valid: ' + result.valid,
-    'Errors: ' + (result.errors.length ? '\n- ' + result.errors.join('\n- ') : 'None'),
-    'Warnings: ' + (result.warnings.length ? '\n- ' + result.warnings.join('\n- ') : 'None'),
-  ];
-  SpreadsheetApp.getUi().alert('Schema Validation', lines.join('\n\n'), SpreadsheetApp.getUi().ButtonSet.OK);
-}
-
-/**
- * UI wrapper to send all currently PENDING findings via Manual mode.
- */
-function runManualDispatchUI() {
-  var res = runManualPipeline();
-  var enq = res.enqueueResult;
-  var msg = enq.queuedCount === 0
-    ? 'No PENDING findings to send.'
-    : 'Batch: ' + enq.batchId +
-      '\nDigests sent: ' + (res.queueResult ? res.queueResult.sent : 0) +
-      '\nFindings covered: ' + enq.findingCount;
-  SpreadsheetApp.getUi().alert('Manual Dispatch', msg, SpreadsheetApp.getUi().ButtonSet.OK);
-}
-
-/**
- * UI wrapper to enqueue instant digests for PENDING findings.
- */
-function runEnqueueInstantUI() {
-  var res = enqueueInstantDigest();
-  var msg = res.skipped
-    ? 'Skipped: ' + res.reason
-    : 'Batch: ' + res.batchId + '\nQueue entries created: ' + res.queuedCount + '\nFindings grouped: ' + res.findingCount;
-  SpreadsheetApp.getUi().alert('Enqueue Instant Digest', msg, SpreadsheetApp.getUi().ButtonSet.OK);
-}
-
-/**
- * UI wrapper to enqueue monthly digests for PENDING findings.
- */
-function runEnqueueMonthlyUI() {
-  var res = enqueueMonthlyDigest();
-  var msg = res.skipped
-    ? 'Skipped: ' + res.reason
-    : 'Batch: ' + res.batchId + '\nQueue entries created: ' + res.queuedCount + '\nFindings grouped: ' + res.findingCount;
-  SpreadsheetApp.getUi().alert('Enqueue Monthly Digest', msg, SpreadsheetApp.getUi().ButtonSet.OK);
-}
-
-/**
- * UI wrapper to process eligible Email_Queue entries immediately.
- */
-function runProcessEmailQueueUI() {
-  var res = processEmailQueue();
-  var msg = [
-    'Processed: ' + res.processed,
-    'Sent: ' + res.sent,
-    'Retried: ' + res.retried,
-    'Dead-lettered: ' + res.deadLettered,
-    'Stopped reason: ' + res.stoppedReason,
-    'Continuation scheduled: ' + res.continuationScheduled,
-    'Remaining eligible: ' + res.remainingEligible,
-  ].join('\n');
-  SpreadsheetApp.getUi().alert('Process Email Queue', msg, SpreadsheetApp.getUi().ButtonSet.OK);
-}
-
-/**
- * UI wrapper to recover stale PROCESSING rows and sweep due retries.
- */
-function runRetrySweeperUI() {
-  var res = runRetrySweeper();
-  var msg = [
-    'Stale scanned: ' + res.recovery.scanned,
-    'Recovered to RETRY: ' + res.recovery.retried,
-    'Recovered to DEAD_LETTER: ' + res.recovery.deadLettered,
-    '---',
-    'Queue processed: ' + res.queueResult.processed,
-    'Sent: ' + res.queueResult.sent,
-    'Retried: ' + res.queueResult.retried,
-    'Dead-lettered: ' + res.queueResult.deadLettered,
-  ].join('\n');
-  SpreadsheetApp.getUi().alert('Retry Sweeper', msg, SpreadsheetApp.getUi().ButtonSet.OK);
 }
 
 /**

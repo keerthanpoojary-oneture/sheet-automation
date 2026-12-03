@@ -457,9 +457,20 @@ function buildDigestEmail(queueEntry, findings, sheetUrl) {
 
       sectionsHtml.push(
         '<div style="padding:12px 14px;border-top:1px solid #e2e8f0;">' +
-          '<div style="font-size:13px;font-weight:600;color:#334155;margin-bottom:10px;">' +
+          '<div style="font-size:13px;font-weight:600;color:#334155;margin-bottom:8px;">' +
             'Service: ' + escapeHtml(serviceName) + ' (' + items.length + ')' +
-          '</div>'
+          '</div>' +
+          '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">' +
+          '<table style="width:100%;border-collapse:collapse;font-size:12px;">' +
+            '<thead>' +
+              '<tr style="background:#f8fafc;text-align:left;color:#475569;">' +
+                '<th style="padding:6px 8px;border:1px solid #e2e8f0;">SL</th>' +
+                '<th style="padding:6px 8px;border:1px solid #e2e8f0;">Resource</th>' +
+                '<th style="padding:6px 8px;border:1px solid #e2e8f0;">Severity / Status</th>' +
+                '<th style="padding:6px 8px;border:1px solid #e2e8f0;">Finding &amp; Recommended Solution</th>' +
+              '</tr>' +
+            '</thead>' +
+            '<tbody>'
       );
       textLines.push('  Service: ' + serviceName + ' (' + items.length + ')');
 
@@ -469,16 +480,18 @@ function buildDigestEmail(queueEntry, findings, sheetUrl) {
         var statusCombined = [f.severity || '-', f.status_code || '-'].join(' / ');
 
         sectionsHtml.push(
-          '<div style="border:1px solid #e2e8f0;border-radius:6px;padding:10px 12px;margin-bottom:8px;background:#ffffff;word-break:break-word;overflow-wrap:anywhere;">' +
-            '<div style="font-size:12px;margin-bottom:4px;">' +
-              '<span style="display:inline-block;padding:2px 7px;border-radius:10px;background:#f1f5f9;border:1px solid #cbd5e1;font-size:11px;font-weight:700;color:#0f172a;margin-right:6px;">SL ' + escapeHtml(slDisplay) + '</span>' +
-              '<span style="display:inline-block;padding:2px 7px;border-radius:10px;background:#fee2e2;font-size:11px;font-weight:700;color:#991b1b;margin-right:6px;">' + escapeHtml(statusCombined) + '</span>' +
-              '<strong style="color:#0f172a;">' + escapeHtml(f.resource_id || '-') + '</strong>' +
-            '</div>' +
-            (f.resource_arn ? '<div style="color:#64748b;font-size:11px;word-break:break-all;margin-bottom:6px;">' + escapeHtml(f.resource_arn) + '</div>' : '') +
-            '<div style="font-size:13px;font-weight:600;color:#0f172a;margin-bottom:4px;">' + escapeHtml(f.title || '-') + '</div>' +
-            '<div style="font-size:12px;color:#334155;line-height:1.45;">' + formatMultilineHtml(f.recommended_solution || 'No solution provided.') + '</div>' +
-          '</div>'
+          '<tr>' +
+            '<td style="padding:8px;border:1px solid #e2e8f0;vertical-align:top;white-space:nowrap;">' + escapeHtml(slDisplay) + '</td>' +
+            '<td style="padding:8px;border:1px solid #e2e8f0;vertical-align:top;">' +
+              '<strong>' + escapeHtml(f.resource_id || '-') + '</strong>' +
+              (f.resource_arn ? '<div style="color:#64748b;font-size:11px;word-break:break-all;margin-top:2px;">' + escapeHtml(f.resource_arn) + '</div>' : '') +
+            '</td>' +
+            '<td style="padding:8px;border:1px solid #e2e8f0;vertical-align:top;white-space:nowrap;">' + escapeHtml(statusCombined) + '</td>' +
+            '<td style="padding:8px;border:1px solid #e2e8f0;vertical-align:top;">' +
+              '<div style="font-weight:600;color:#0f172a;margin-bottom:4px;">' + escapeHtml(f.title || '-') + '</div>' +
+              '<div style="color:#334155;line-height:1.4;">' + formatMultilineHtml(f.recommended_solution || 'No solution provided.') + '</div>' +
+            '</td>' +
+          '</tr>'
         );
 
         textLines.push(
@@ -486,7 +499,7 @@ function buildDigestEmail(queueEntry, findings, sheetUrl) {
         );
       }
 
-      sectionsHtml.push('</div>');
+      sectionsHtml.push('</tbody></table></div></div>');
     }
 
     sectionsHtml.push('</div>');

@@ -89,15 +89,8 @@ function assertAuthorizedAdmin(config) {
   return auth;
 }
 
-function toIsoOrString(val) {
-  if (Object.prototype.toString.call(val) === '[object Date]' && typeof val.toISOString === 'function') {
-    return val.toISOString();
-  }
-  return String(val === null || val === undefined ? '' : val);
-}
-
 /**
- * Aggregates queue counts, recent queue outcomes, config toggles, and quota
+ * Aggregates queue counts, config toggles, and quota
  * for the Sidebar monitoring panel (backed directly by Email_Queue).
  * @return {Object}
  */
@@ -173,34 +166,6 @@ function sidebarSetConfigToggle(key, value) {
 function sidebarRunManual() {
   assertAuthorizedAdmin();
   var result = runManualPipeline();
-  return {
-    ok: true,
-    result: result,
-    state: getAdminDashboardState(),
-  };
-}
-
-/**
- * Manually triggers the Instant notification pipeline from the sidebar.
- * @return {{ ok: boolean, result: Object, state: Object }}
- */
-function sidebarRunInstant() {
-  assertAuthorizedAdmin();
-  var result = runInstantPipeline();
-  return {
-    ok: true,
-    result: result,
-    state: getAdminDashboardState(),
-  };
-}
-
-/**
- * Manually triggers the Monthly digest pipeline from the sidebar.
- * @return {{ ok: boolean, result: Object, state: Object }}
- */
-function sidebarRunMonthly() {
-  assertAuthorizedAdmin();
-  var result = runMonthlyPipeline();
   return {
     ok: true,
     result: result,
