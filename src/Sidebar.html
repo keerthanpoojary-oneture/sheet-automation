@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 12px;
+      color: #0f172a;
+      background: #f8fafc;
+      margin: 0;
+      padding: 12px;
+    }
+    h1 {
+      font-size: 15px;
+      margin: 0 0 4px 0;
+      color: #0f172a;
+    }
+    .sub {
+      font-size: 11px;
+      color: #64748b;
+      margin-bottom: 10px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .banner {
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      margin-bottom: 10px;
+      display: none;
+      line-height: 1.4;
+    }
+    .banner.info { display: block; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+    .banner.success { display: block; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+    .banner.error { display: block; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+    .banner.warn { display: block; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .metric {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+    .metric-label { font-size: 10px; color: #64748b; text-transform: uppercase; }
+    .metric-val { font-size: 16px; font-weight: 700; color: #0f172a; margin-top: 2px; }
+    .metric.warn .metric-val { color: #b45309; }
+    .metric.danger .metric-val { color: #b91c1c; }
+    .metric.ok .metric-val { color: #047857; }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .setting-row:last-child { border-bottom: none; }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .badge-green { background: #dcfce7; color: #166534; }
+    .badge-amber { background: #fef3c7; color: #92400e; }
+    .badge-red { background: #fee2e2; color: #991b1b; }
+    .badge-gray { background: #e2e8f0; color: #334155; }
+
+    button {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 6px;
+      text-align: center;
+    }
+    button:last-child { margin-bottom: 0; }
+    button.primary { background: #2563eb; border-color: #2563eb; color: #ffffff; }
+    button.secondary { background: #0f172a; border-color: #0f172a; color: #ffffff; }
+    button.small { width: auto; padding: 3px 8px; font-size: 11px; margin: 0; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    textarea {
+      width: 100%;
+      min-height: 74px;
+      font-family: monospace;
+      font-size: 11px;
+      padding: 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      resize: vertical;
+      margin: 6px 0;
+    }
+    input[type="file"] {
+      width: 100%;
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+    .log-item {
+      border-bottom: 1px solid #f1f5f9;
+      padding: 6px 0;
+      font-size: 11px;
+    }
+    .log-item:last-child { border-bottom: none; }
+    .log-meta { color: #64748b; font-size: 10px; }
+    .muted { color: #64748b; font-size: 11px; }
+    details.advanced {
+      margin-top: 8px;
+      border-top: 1px solid #f1f5f9;
+      padding-top: 8px;
+    }
+    details.advanced summary {
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      color: #475569;
+      margin-bottom: 6px;
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>Security Ops Panel</h1>
+  <div class="sub" id="userLine">Loading...</div>
+
+  <div id="authBanner" class="banner"></div>
+  <div id="feedbackBanner" class="banner"></div>
+
+  <!-- Monitoring -->
+  <div class="card">
+    <div class="card-title">
+      <span>Queue &amp; Quota Health</span>
+      <button class="small" id="btnRefresh" onclick="loadState()">Refresh</button>
+    </div>
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-label">Pending (Queued)</div>
+        <div class="metric-val" id="mQueued">-</div>
+      </div>
+      <div class="metric warn">
+        <div class="metric-label">Retry Queue</div>
+        <div class="metric-val" id="mRetry">-</div>
+      </div>
+      <div class="metric danger">
+        <div class="metric-label">Dead-Letter</div>
+        <div class="metric-val" id="mDead">-</div>
+      </div>
+      <div class="metric ok">
+        <div class="metric-label">Sent Digests</div>
+        <div class="metric-val" id="mSent">-</div>
+      </div>
+    </div>
+    <div class="setting-row" style="margin-top:8px;">
+      <span>Remaining Daily Quota</span>
+      <strong id="mQuota">-</strong>
+    </div>
+  </div>
+
+  <!-- Notification Settings -->
+  <div class="card">
+    <div class="card-title">Notification Settings</div>
+    <div class="setting-row">
+      <span>Instant Notifications</span>
+      <input type="checkbox" id="chkInstant" class="admin-control" onchange="toggleSetting('INSTANT_ENABLED', this.checked)">
+    </div>
+    <div class="setting-row">
+      <span>Monthly Digest</span>
+      <span class="badge badge-green" id="badgeMonthly">Always Enabled</span>
+    </div>
+  </div>
+
+  <!-- Operations -->
+  <div class="card">
+    <div class="card-title">Manual Operations</div>
+    <button class="primary admin-control" onclick="runAction('sidebarRunManual', 'Manual Send All Pending')">Send All Pending Updates (Manual)</button>
+    <details class="advanced">
+      <summary>Advanced Options</summary>
+      <button class="admin-control" onclick="runAction('sidebarProcessQueue', 'Process Email Queue')">Process Email Queue</button>
+      <button class="admin-control" onclick="runAction('sidebarRunRetrySweeper', 'Retry Sweeper')">Trigger Retry Sweeper</button>
+    </details>
+  </div>
+
+  <!-- OCSF JSON Input -->
+  <div class="card">
+    <div class="card-title">
+      <span>OCSF JSON Input</span>
+      <span class="badge badge-gray" id="badgeIngest">Checking...</span>
+    </div>
+    <input type="file" id="jsonFile" accept=".json,application/json" class="admin-control" onchange="handleFileSelect(event)">
+    <textarea id="jsonText" class="admin-control" placeholder="Paste OCSF JSON array here..."></textarea>
+    <button class="primary admin-control" onclick="submitJson()">Upload / Ingest JSON</button>
+  </div>
+
+  <script>
+    var currentAuthorized = false;
+
+    function escapeHtml(str) {
+      return String(str === null || str === undefined ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showFeedback(type, msg) {
+      var el = document.getElementById('feedbackBanner');
+      el.className = 'banner ' + type;
+      el.textContent = msg;
+    }
+
+    function setControlsDisabled(disabled) {
+      var controls = document.querySelectorAll('.admin-control');
+      for (var i = 0; i < controls.length; i++) {
+        controls[i].disabled = disabled || !currentAuthorized;
+      }
+      document.getElementById('btnRefresh').disabled = disabled;
+    }
+
+    function renderState(state) {
+      currentAuthorized = Boolean(state.authorized);
+      document.getElementById('userLine').textContent =
+        'User: ' + (state.activeEmail || 'unknown');
+
+      var authEl = document.getElementById('authBanner');
+      if (!currentAuthorized) {
+        authEl.className = 'banner warn';
+        authEl.textContent =
+          'Read-only mode: Only the spreadsheet owner or configured ADMIN_ALERT_EMAIL can change settings or run operations.';
+      } else {
+        authEl.className = 'banner';
+        authEl.textContent = '';
+      }
+
+      document.getElementById('mQueued').textContent = state.counts.QUEUED;
+      document.getElementById('mRetry').textContent = state.counts.RETRY;
+      document.getElementById('mDead').textContent = state.counts.DEAD_LETTER;
+      document.getElementById('mSent').textContent = state.counts.SENT;
+      document.getElementById('mQuota').textContent =
+        state.remainingQuota >= 0 ? state.remainingQuota : 'Unavailable';
+
+      document.getElementById('chkInstant').checked = Boolean(state.config.INSTANT_ENABLED);
+      document.getElementById('badgeMonthly').textContent =
+        'Always Enabled (Day ' + state.config.MONTHLY_DAY + ')';
+
+      var ingestBadge = document.getElementById('badgeIngest');
+      ingestBadge.textContent = state.ingestionAvailable ? 'Ready' : 'Phase 2 Pending';
+      ingestBadge.className = 'badge ' + (state.ingestionAvailable ? 'badge-green' : 'badge-amber');
+
+      setControlsDisabled(false);
+    }
+
+    function loadState() {
+      setControlsDisabled(true);
+      google.script.run
+        .withSuccessHandler(function (state) {
+          renderState(state);
+        })
+        .withFailureHandler(function (err) {
+          setControlsDisabled(false);
+          showFeedback('error', err && err.message ? err.message : String(err));
+        })
+        .getAdminDashboardState();
+    }
+
+    function toggleSetting(key, checked) {
+      setControlsDisabled(true);
+      google.script.run
+        .withSuccessHandler(function (res) {
+          renderState(res.state);
+          showFeedback('success', key + ' set to ' + (res.value ? 'ON (TRUE)' : 'OFF (FALSE)') + '.');
+        })
+        .withFailureHandler(function (err) {
+          loadState();
+          showFeedback('error', err && err.message ? err.message : String(err));
+        })
+        .sidebarSetConfigToggle(key, checked);
+    }
+
+    function runAction(fnName, label) {
+      setControlsDisabled(true);
+      showFeedback('info', 'Running ' + label + '...');
+      google.script.run
+        .withSuccessHandler(function (res) {
+          renderState(res.state);
+          showFeedback('success', label + ' completed.');
+        })
+        .withFailureHandler(function (err) {
+          setControlsDisabled(false);
+          showFeedback('error', label + ' failed: ' + (err && err.message ? err.message : String(err)));
+        })[fnName]();
+    }
+
+    function handleFileSelect(evt) {
+      var file = evt.target.files && evt.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function (e) {
+        document.getElementById('jsonText').value = e.target.result || '';
+        showFeedback('info', 'Loaded file "' + file.name + '" into editor. Click Upload / Ingest JSON.');
+      };
+      reader.readAsText(file);
+    }
+
+    function submitJson() {
+      var text = document.getElementById('jsonText').value;
+      if (!text.trim()) {
+        showFeedback('error', 'Please paste or select an OCSF JSON file first.');
+        return;
+      }
+      setControlsDisabled(true);
+      showFeedback('info', 'Ingesting OCSF JSON...');
+      google.script.run
+        .withSuccessHandler(function (res) {
+          renderState(res.state);
+          if (!res.ok) {
+            showFeedback('error', 'Ingest failed: ' + (res.message || 'Unknown error.'));
+          } else {
+            showFeedback('success', 'Ingest completed.');
+          }
+        })
+        .withFailureHandler(function (err) {
+          setControlsDisabled(false);
+          showFeedback('error', 'Ingest failed: ' + (err && err.message ? err.message : String(err)));
+        })
+        .sidebarIngestOcsfJson(text);
+    }
+
+    loadState();
+  </script>
+</body>
+</html>

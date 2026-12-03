@@ -1,0 +1,6 @@
+.clasp.json
+dummy_ocsf_findings.json
+dummy_100_ocsf_findings.json
+node_modules/
+.DS_Store
+*.log
