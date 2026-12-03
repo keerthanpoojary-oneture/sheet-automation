@@ -243,8 +243,33 @@ function flattenOcsfFinding(record, nextSlNo) {
 }
 
 /**
- * Ingests OCSF JSON idempotently into Findings and directly runs instant dispatch
- * for the newly inserted batch when INSTANT_ENABLED is TRUE.
+ * Builds a canonical content signature for a flattened finding row (excluding sl_no and dispatch metadata)
+ * so only completely identical rows are skipped as duplicates.
+ * @param {Object<string, *>} row
+ * @return {string}
+ */
+function buildFindingContentSignature(row) {
+  var fields = [
+    row.finding_uid,
+    row.project,
+    row.service,
+    row.resource_id,
+    row.resource_arn,
+    row.severity,
+    row.status_code,
+    row.title,
+    row.recommended_solution,
+    row.owner_emails,
+    row.owner_source,
+  ];
+  return JSON.stringify(fields.map(function (v) {
+    return String(v === null || v === undefined ? '' : v).trim();
+  }));
+}
+
+/**
+ * Ingests OCSF JSON idempotently into Findings (deduplicating on full normalized row content)
+ * and directly runs instant dispatch for the newly inserted batch when INSTANT_ENABLED is TRUE.
  * @param {string|Array<Object>|Object} jsonInput
  * @return {Object}
  */
@@ -254,15 +279,12 @@ function ingestOcsfJson(jsonInput) {
   var ingestOutcome = withScriptLock(function () {
     var config = getConfig();
     var existingRows = readRowsAsObjects(SHEET_NAMES.FINDINGS);
-    var seenUids = {};
+    var seenSignatures = {};
     var maxSlNo = 0;
 
     for (var i = 0; i < existingRows.length; i++) {
       var d = existingRows[i].data;
-      var uid = String(d.finding_uid || '').trim();
-      if (uid) {
-        seenUids[uid] = true;
-      }
+      seenSignatures[buildFindingContentSignature(d)] = true;
       var num = parseInt(d.sl_no, 10);
       if (!isNaN(num) && num > maxSlNo) {
         maxSlNo = num;
@@ -282,14 +304,16 @@ function ingestOcsfJson(jsonInput) {
         invalidCount++;
         continue;
       }
-      if (seenUids[uidVal]) {
+
+      var flattened = flattenOcsfFinding(rec, maxSlNo + 1);
+      var signature = buildFindingContentSignature(flattened);
+      if (seenSignatures[signature]) {
         skippedDuplicates++;
         continue;
       }
 
-      seenUids[uidVal] = true;
+      seenSignatures[signature] = true;
       maxSlNo++;
-      var flattened = flattenOcsfFinding(rec, maxSlNo);
       if (!flattened.owner_emails) {
         unresolvedOwners++;
       }

@@ -148,39 +148,62 @@ function ensureOwnerSheetViewer(personalSs, record, ownerEmail) {
   }
 }
 
+function buildOwnerSheetSignature(f) {
+  var fields = [
+    f.finding_uid,
+    f.project,
+    f.service,
+    f.resource_id,
+    f.resource_arn,
+    f.severity,
+    f.status_code,
+    f.title,
+    f.recommended_solution,
+  ];
+  return JSON.stringify(fields.map(function (v) {
+    return String(v === null || v === undefined ? '' : v).trim();
+  }));
+}
+
 /**
- * Appends new event/remediation rows into the personal spreadsheet, skipping any
- * finding_uid already present so retries and subsequent batches never duplicate rows.
+ * Appends new event/remediation rows into the personal spreadsheet, skipping only
+ * rows whose full normalized content signature is already present.
  * @param {GoogleAppsScript.Spreadsheet.Sheet} personalSheet
  * @param {Array<Object<string, *>>} linkedFindings
  * @param {string} notifiedAtIso
  * @return {number} Count of newly appended rows
  */
 function appendFindingsToOwnerSheet(personalSheet, linkedFindings, notifiedAtIso) {
-  var existingUids = {};
+  var existingSigs = {};
   var lastRow = personalSheet.getLastRow();
-  var uidColIndex = OWNER_SHEET_HEADERS.length; // 1-based column for finding_uid
 
   if (lastRow > 1) {
-    var existingCol = personalSheet.getRange(2, uidColIndex, lastRow - 1, 1).getValues();
-    for (var r = 0; r < existingCol.length; r++) {
-      var uid = String(existingCol[r][0] || '').trim();
-      if (uid) {
-        existingUids[uid] = true;
-      }
+    var existingRows = personalSheet.getRange(2, 1, lastRow - 1, OWNER_SHEET_HEADERS.length).getValues();
+    for (var r = 0; r < existingRows.length; r++) {
+      var row = existingRows[r];
+      var sig = buildOwnerSheetSignature({
+        finding_uid: row[10],
+        project: row[1],
+        service: row[2],
+        resource_id: row[3],
+        resource_arn: row[4],
+        severity: row[5],
+        status_code: row[6],
+        title: row[7],
+        recommended_solution: row[8],
+      });
+      existingSigs[sig] = true;
     }
   }
 
   var rowsToWrite = [];
   for (var i = 0; i < linkedFindings.length; i++) {
     var f = linkedFindings[i];
-    var fUid = String(f.finding_uid || '').trim();
-    if (fUid && existingUids[fUid]) {
+    var fSig = buildOwnerSheetSignature(f);
+    if (existingSigs[fSig]) {
       continue;
     }
-    if (fUid) {
-      existingUids[fUid] = true;
-    }
+    existingSigs[fSig] = true;
 
     rowsToWrite.push([
       f.sl_no !== undefined && f.sl_no !== null ? f.sl_no : '',
@@ -193,7 +216,7 @@ function appendFindingsToOwnerSheet(personalSheet, linkedFindings, notifiedAtIso
       f.title || '',
       f.recommended_solution || '',
       notifiedAtIso,
-      fUid,
+      String(f.finding_uid || '').trim(),
     ]);
   }
 
